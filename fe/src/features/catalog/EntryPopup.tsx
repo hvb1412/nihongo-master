@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { ArrowLeft, ChevronRight, X } from 'lucide-react'
 import { kindLabel, type Detail, type Entry, type StudyEntry } from '../../shared/types'
-import { Badge, Button, Japanese, SaveEntryButton, Speak, VocabularyHanViet } from '../../shared/ui'
+import { Badge, Button, EntryTitle, SaveEntryButton, Speak, VocabularyHanViet } from '../../shared/ui'
 import { useResource } from '../../shared/use-resource'
 import { KnowledgeStudy } from './EntryPage'
 
@@ -65,7 +65,7 @@ export function EntryPopup({ entry, onClose }: { entry: Entry | StudyEntry; onCl
       </header>
       <div ref={body} className="entry-popup-body">
         <div className="row entry-popup-title">
-          <h2 ref={title} tabIndex={-1} id="entry-popup-title"><Japanese text={heading.title} reading={heading.furigana ?? heading.reading} /></h2>
+          <h2 ref={title} tabIndex={-1} id="entry-popup-title"><EntryTitle entry={heading} /></h2>
           <VocabularyHanViet entry={heading} />
           {heading.kind !== 'GRAMMAR' && <Speak text={heading.reading || heading.title} />}
         </div>
@@ -86,7 +86,7 @@ function RelatedButtons({ title, links, onOpen }: { title: string; links: Detail
     <h3>{title}</h3>
     <div className="row popup-related">
       {shown.map(({ entry }) => <Button key={entry.id} variant="outline" onClick={() => onOpen(entry)}>
-        <Japanese text={entry.title} reading={entry.furigana ?? entry.reading} />
+        <EntryTitle entry={entry} />
         {entry.hanViet && <span className="muted">{entry.hanViet}</span>}
         <ChevronRight size={15} aria-hidden="true" />
       </Button>)}

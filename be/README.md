@@ -20,13 +20,16 @@ npm.cmd run db:generate
 npm.cmd run dev
 ```
 
-Với database mới, chạy ba lệnh sau sau khi tạo Prisma Client và trước khi chạy API.
+Với database mới, tạo Prisma Client rồi chạy các lệnh sau trước khi khởi động API.
 
 ```powershell
 npm.cmd run db:migrate
 npm.cmd run db:seed
 npm.cmd run db:import
+npm.cmd run db:study
 ```
+
+Nếu database đã có từ điển và bài đọc N5, chạy riêng `npm.cmd run db:study` để nạp bài thử “Một ngày ở trường” và bài nghe “Sau buổi học”. Lệnh dùng lại các mục từ hiện có và có thể chạy lại.
 
 Nếu Node trên Windows báo lỗi chứng chỉ khi tải dependencies hoặc dữ liệu nguồn, đặt `$env:NODE_USE_SYSTEM_CA='1'` rồi thử lại.
 
@@ -43,7 +46,7 @@ Health check ở `http://127.0.0.1:4000/api/health`. API học tập gồm danh 
 
 Trong **Environment**, đặt `DATABASE_URL` và `DIRECT_URL` theo Neon, `APP_ORIGIN` bằng domain HTTPS của frontend, `NODE_ENV=production`, `NODE_VERSION=22.22.0` và `TRUST_PROXY=1`. Render tự cấp `PORT`. Đặt `MEDIA_BASE_URL` nếu bạn phục vụ tài nguyên nhập thêm có đường dẫn `/media/` ở một nơi khác.
 
-Với Blueprint, đặt **Blueprint Path** thành `be/render.yaml`. [Blueprint này](render.yaml) dùng Render Starter và chạy migration, seed và import ở bước pre-deploy. Với Web Service Free, có thể chuẩn bị database bằng các lệnh local ở trên. Khi dùng lại service cũ, cập nhật Root Directory và các lệnh, rồi chạy **Manual Deploy → Clear build cache & deploy**. [Hướng dẫn Root Directory của Render](https://render.com/docs/monorepo-support#setting-a-root-directory)
+Với Blueprint, đặt **Blueprint Path** thành `be/render.yaml`. [Blueprint này](render.yaml) dùng Render Starter và chạy migration, seed, import và nạp bài học ở bước pre-deploy. Với Web Service Free, có thể chuẩn bị database bằng các lệnh local ở trên. Khi dùng lại service cũ, cập nhật Root Directory và các lệnh, rồi chạy **Manual Deploy → Clear build cache & deploy**. [Hướng dẫn Root Directory của Render](https://render.com/docs/monorepo-support#setting-a-root-directory)
 
 ## Kiểm thử
 

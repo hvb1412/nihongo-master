@@ -50,21 +50,45 @@ export const usePreferences = create<Preferences>()(persist(set => ({
   furigana: true, toggleFurigana: () => set(state => ({ furigana: !state.furigana }))
 }), { name: 'nihongo-preferences', partialize: state => ({ furigana: state.furigana }) }))
 
-export function Japanese({ text, reading, className, mixed = false }: { text: string; reading?: string; className?: string; mixed?: boolean }) {
+function hanVietFor(text: string, readings?: Entry['hanVietReadings']) {
+  if (!readings) return ''
+  const words = text.match(/[\p{Unified_Ideograph}々]+/gu) ?? []
+  const sounds = words.flatMap(word => readings[word] || [...word.replace(/(\p{Unified_Ideograph})々/gu, '$1$1')].map(char => readings[char]))
+  return sounds.every(Boolean) ? sounds.join(' ') : ''
+}
+
+export function Japanese({ text, reading, className, mixed = false, hanVietReadings }: {
+  text: string; reading?: string; className?: string; mixed?: boolean; hanVietReadings?: Entry['hanVietReadings']
+}) {
   const furigana = usePreferences(s => s.furigana)
   const value = reading && reading.includes('{') ? reading : text
   const parts = value.split(/(\{[^{}|]+\|[^{}|]+\})/g)
+  function annotate(base: string, kana: string | undefined, key: string | number) {
+    const hanViet = hanVietFor(base, hanVietReadings)
+    const lang = mixed ? 'ja' : undefined
+    const japanese = furigana && kana ? <ruby key={key} className={hanViet ? 'ruby-furigana' : undefined} lang={lang}>{base}<rt>{kana}</rt></ruby> : base
+    return hanViet ? <ruby key={key} className="ruby-han-viet" lang={lang}>
+      <span className="ruby-han-viet-base">{japanese}</span><rt lang="vi" title="Âm Hán Việt">{hanViet}</rt>
+    </ruby> : japanese
+  }
+
   return <span lang={mixed ? undefined : 'ja'} className={classes(mixed ? undefined : 'japanese', className)}>{parts.map((part, index) => {
     const ruby = part.match(/^\{([^|]+)\|([^}]+)\}$/)
-    if (ruby) return furigana ? <ruby key={index} lang={mixed ? 'ja' : undefined}>{ruby[1]}<rt>{ruby[2]}</rt></ruby> : ruby[1]
-    if (parts.length === 1 && reading && reading !== text && !reading.includes('{') && /\p{Script=Han}/u.test(text) && furigana) return <ruby key={index}>{text}<rt>{reading}</rt></ruby>
-    return part
+    if (ruby) return annotate(ruby[1], ruby[2], index)
+    if (parts.length === 1 && reading && reading !== text && !reading.includes('{') && /\p{Script=Han}/u.test(text)) return annotate(text, reading, index)
+    return hanVietReadings ? part.split(/([\p{Unified_Ideograph}々]+)/u).map((base, offset) =>
+      offset % 2 ? annotate(base, undefined, `${index}-${offset}`) : base) : part
   })}</span>
 }
 
-export function Annotated({ text, entry }: { text: string; entry: Pick<Entry, 'annotations'> }) {
+export function EntryTitle({ entry }: { entry: Pick<Entry, 'title' | 'furigana' | 'reading' | 'hanVietReadings'> }) {
+  return <Japanese text={entry.title} reading={entry.furigana ?? entry.reading} hanVietReadings={entry.hanVietReadings} />
+}
+
+export function Annotated({ text, entry }: { text: string; entry: Pick<Entry, 'annotations' | 'hanVietReadings'> }) {
   const reading = entry.annotations?.[text]
-  return reading && reading !== text ? <Japanese text={text} reading={reading} mixed /> : text
+  return (reading && reading !== text) || (entry.hanVietReadings && /\p{Unified_Ideograph}/u.test(text))
+    ? <Japanese text={text} reading={reading} hanVietReadings={entry.hanVietReadings} mixed /> : text
 }
 
 export function Speak({ text }: { text: string }) {
@@ -110,7 +134,7 @@ export function EntryCard({ entry, onOpen }: { entry: Entry; onOpen?: MouseEvent
   const content = <>
     <span className="entry-card-level"><Badge tone={entry.level}>{entry.level}</Badge></span>
     <span className="row"><strong>{bookmarkable
-      ? <Japanese text={entry.title} reading={entry.furigana ?? entry.reading} /> : entry.title}</strong><VocabularyHanViet entry={entry} /></span>
+      ? <EntryTitle entry={entry} /> : entry.title}</strong><VocabularyHanViet entry={entry} /></span>
     {(entry.hanViet || entry.summary) && <span className="entry-card-summary">{entry.kind === 'KANJI' && entry.hanViet ? entry.hanViet + ' · ' : ''}<Annotated text={entry.summary} entry={entry} /></span>}
     <span className="entry-footer"><span><Annotated text={entry.strokes ? entry.strokes + ' nét' : entry.topic || kindLabel[entry.kind]} entry={entry} /></span><ArrowRight size={16} aria-hidden="true" /></span>
   </>

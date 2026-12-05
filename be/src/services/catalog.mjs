@@ -3,6 +3,7 @@ import { db, mediaUrl } from '../config.mjs'
 import { fold, knowledgeKinds, studyKinds, required, pageOf } from '../utils.mjs'
 import { dictionaryMatches } from './dictionary-search.mjs'
 import { annotate, entryAnnotations, entryFurigana, getTokenizer } from './furigana.mjs'
+import { withGrammarHanViet } from './grammar-han-viet.mjs'
 
 const cardFields = {
   id: true, kind: true, title: true, level: true, topic: true, summary: true, reading: true,
@@ -40,7 +41,7 @@ function annotatedExample(example, tokenizer) {
 export async function listContent(kind, query) {
   if (!knowledgeKinds.includes(kind)) return listPublishedContent(kind, query, cardFields)
   const [page, tokenizer] = await Promise.all([listKnowledge(kind, query), getTokenizer()])
-  return { ...page, items: page.items.map(entry => annotatedCard(entry, tokenizer)) }
+  return { ...page, items: await withGrammarHanViet(page.items.map(entry => annotatedCard(entry, tokenizer))) }
 }
 
 export async function searchContent(query) {
@@ -48,8 +49,8 @@ export async function searchContent(query) {
     SELECT ${kind}::text AS kind, results.* FROM (${rankedPage(kind, query, knowledgeSelection)}) results
   `)
   const [rows, tokenizer] = await Promise.all([db.$queryRaw(Prisma.join(groups, ' UNION ALL ')), getTokenizer()])
-  return Object.fromEntries(rows.map(({ kind, items, count }) => [kind,
-    pageOf(items.map(entry => annotatedCard(entry, tokenizer)), count, query.page, query.limit)]))
+  return Object.fromEntries(await Promise.all(rows.map(async ({ kind, items, count }) => [kind,
+    pageOf(await withGrammarHanViet(items.map(entry => annotatedCard(entry, tokenizer))), count, query.page, query.limit)])))
 }
 
 async function listKnowledge(kind, query) {
@@ -73,11 +74,11 @@ function rankedPage(kind, query, selection) {
 export async function listBook(kind, query) {
   const [page, tokenizer] = await Promise.all([listBookEntries(kind, query), getTokenizer()])
   const items = page.items.map(({ examples, ...entry }) => ({
-    ...entry, furigana: entryFurigana(entry, entry.data, tokenizer), data: publicData(entry.data),
+    ...entry, furigana: entryFurigana(entry, entry.data, tokenizer), data: publicData(entry.data, tokenizer),
     annotations: entryAnnotations(entry, entry.data, tokenizer),
     examples: examples.map(example => annotatedExample(example, tokenizer))
   }))
-  return { ...page, items }
+  return { ...page, items: await withGrammarHanViet(items) }
 }
 
 async function listBookEntries(kind, query) {
@@ -87,7 +88,7 @@ async function listBookEntries(kind, query) {
   return pageOf(items, count, query.page, query.limit)
 }
 
-async function publishedPage(kind, { q, level, page, limit }, selection) {
+async function publishedPage(kind, { q, level, page, limit, lesson }, selection) {
   const filters = [Prisma.sql`c.kind = ${kind}::"Kind"`, Prisma.sql`c.status = 'PUBLISHED'`]
   if (level) filters.push(Prisma.sql`c.level = ${level}::"Level"`)
   for (const term of fold(q ?? '').split(' ').filter(Boolean)) {
@@ -95,19 +96,31 @@ async function publishedPage(kind, { q, level, page, limit }, selection) {
     filters.push(Prisma.sql`c."searchText" LIKE ${pattern}`)
   }
   const where = Prisma.sql`WHERE ${Prisma.join(filters, ' AND ')}`
+  const lessonJoin = lesson ? Prisma.sql`
+    JOIN "ContentLink" focus ON focus."toId" = c.id AND focus."fromId" = ${lesson} AND focus.label = 'LESSON_FOCUS'
+    JOIN "Content" lesson ON lesson.id = focus."fromId" AND lesson.status = 'PUBLISHED'
+  ` : Prisma.empty
+  const order = lesson ? Prisma.sql`focus."order", c.id` : Prisma.sql`c."order", c.id`
   const [{ items, count }] = await db.$queryRaw`
     SELECT ARRAY(
       SELECT row_to_json(item) FROM (
-        ${selection} ${where}
-        ORDER BY c."order", c.id LIMIT ${limit} OFFSET ${(page - 1) * limit}
+        ${selection} ${lessonJoin} ${where}
+        ORDER BY ${order} LIMIT ${limit} OFFSET ${(page - 1) * limit}
       ) item
-    ) AS items, (SELECT count(*)::int FROM "Content" c ${where}) AS count
+    ) AS items, (SELECT count(*)::int FROM "Content" c ${lessonJoin} ${where}) AS count
   `
   return pageOf(items, count, page, limit)
 }
 
-function publicData(data) {
-  return { ...data, ...(data.audioUrl && { audioUrl: mediaUrl(data.audioUrl) }), ...(data.strokeUrl && { strokeUrl: mediaUrl(data.strokeUrl) }) }
+function publicData(data, tokenizer) {
+  const result = { ...data, ...(data.audioUrl && { audioUrl: mediaUrl(data.audioUrl) }), ...(data.strokeUrl && { strokeUrl: mediaUrl(data.strokeUrl) }) }
+  if (data.studyFocus) result.studyFocus = { ...data.studyFocus, lines: data.studyFocus.lines.map(line => ({
+    ...line, furigana: annotate(line.japanese, line.furigana, tokenizer)
+  })) }
+  if (data.comprehension) result.comprehension = data.comprehension.map(question => ({
+    ...question, furigana: annotate(question.evidence, undefined, tokenizer)
+  }))
+  return result
 }
 
 function listPublishedContent(kind, query, fields) {
@@ -120,7 +133,7 @@ export async function listFlashcards(kind, query) {
   }), getTokenizer()])
   const items = page.items.map(({ data, ...entry }) => ({
     ...entry, furigana: entryFurigana(entry, data, tokenizer), annotations: entryAnnotations(entry, data, tokenizer),
-    meanings: data?.meanings ?? [], on: data?.on ?? [], kun: data?.kun ?? []
+    meanings: [...new Set([data?.studyFocus?.meaning, ...(data?.meanings ?? [])].filter(Boolean))], on: data?.on ?? [], kun: data?.kun ?? []
   }))
   return { ...page, items }
 }
@@ -152,7 +165,7 @@ export async function getContent(id) {
     WHERE c.id = ${id} AND c.status = 'PUBLISHED' AND c.kind IN (${publicKinds})
   `, getTokenizer()])
   const { linksFrom, linksTo, examples, ...details } = required(result)
-  details.data = publicData(details.data)
+  details.data = publicData(details.data, tokenizer)
   if (details.data.body) details.data.furigana = annotate(details.data.body, details.data.furigana, tokenizer)
   const links = new Map()
   for (const link of linksFrom) links.set(link.entry.id, link)
@@ -164,9 +177,14 @@ export async function getContent(id) {
     })
     for (const entry of variants) links.set(entry.id, { label: 'SAME_RADICAL', entry })
   }
-  return {
+  const related = [...links.values()]
+  const companion = related.find(link => link.label === 'LESSON_COMPANION')?.entry
+  const annotated = {
     ...details, furigana: entryFurigana(details, details.data, tokenizer), annotations: entryAnnotations(details, details.data, tokenizer),
-    links: [...links.values()].map(link => ({ ...link, entry: annotatedCard(link.entry, tokenizer) })),
+    ...(companion && { companion: annotatedCard(companion, tokenizer) }),
     examples: examples.map(example => annotatedExample(example, tokenizer))
   }
+  const publicLinks = related.filter(link => link.label !== 'LESSON_COMPANION')
+  const [entry, ...linkedEntries] = await withGrammarHanViet([annotated, ...publicLinks.map(link => annotatedCard(link.entry, tokenizer))])
+  return { ...entry, links: publicLinks.map(({ label }, index) => ({ label, entry: linkedEntries[index] })) }
 }

@@ -3,7 +3,7 @@ import { BookOpen, Flag, PanelTopOpen } from 'lucide-react'
 import { useLocation } from 'react-router-dom'
 import { bookAnchor, bookKey, useStudyProgress } from '../../shared/study-progress'
 import { type KnowledgeKind, type Page, type StudyEntry } from '../../shared/types'
-import { Badge, Button, Japanese, Pagination, SaveEntryButton, VocabularyHanViet } from '../../shared/ui'
+import { Badge, Button, EntryTitle, Pagination, SaveEntryButton, VocabularyHanViet } from '../../shared/ui'
 import { KnowledgeStudy } from './EntryPage'
 import { EntryPopup } from './EntryPopup'
 
@@ -89,7 +89,7 @@ export function BookEntries({ kind, page, term, level, onPage }: {
           <header className="book-entry-head">
             <div className="book-entry-title">
               <span className="book-number">{(start + index).toLocaleString('vi-VN')}</span>
-              <h2 tabIndex={-1} id={'book-' + entry.id}><Japanese text={entry.title} reading={entry.furigana ?? entry.reading} /></h2>
+              <h2 tabIndex={-1} id={'book-' + entry.id}><EntryTitle entry={entry} /></h2>
               <VocabularyHanViet entry={entry} />
               <Badge tone={entry.level}>{entry.level}</Badge>
             </div>

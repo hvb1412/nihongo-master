@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import { ArrowRight, Clock3, Pencil, RotateCcw, Search } from 'lucide-react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { kindLabel, kindRoute, type Detail, type Entry, type Example, type StudyEntry } from '../../shared/types'
-import { Annotated, Badge, Breadcrumb, Button, EntryCard, Japanese, Resource, SaveEntryButton, Speak, usePreferences, VocabularyHanViet } from '../../shared/ui'
+import { flashcardsRoute, kindLabel, kindRoute, type Detail, type Entry, type Example, type StudyEntry, type StudyLine } from '../../shared/types'
+import { Annotated, Badge, Breadcrumb, Button, EntryCard, entryHref, EntryTitle, Japanese, Resource, SaveEntryButton, Speak, usePreferences, VocabularyHanViet } from '../../shared/ui'
 import { params, useResource } from '../../shared/use-resource'
+import { Comprehension } from './Comprehension'
 
 export function EntryPage() {
   const { id } = useParams()
@@ -20,13 +21,15 @@ function EntryContent({ entry }: { entry: Detail }) {
   const isListening = entry.kind === 'LISTENING'
   const isKnowledge = !isReading && !isListening
   const back = kindRoute[entry.kind] + params({ level: entry.level })
-  const senses = entry.data.meanings || []
+  const senses = entryMeanings(entry)
+  const { comprehension, lessonId } = entry.data
+  const { companion } = entry
 
   return <><Breadcrumb label={kindLabel[entry.kind]} href={back} />
     <article className={'surface detail-header ' + (entry.kind === 'KANJI' ? 'kanji-detail' : '')}>
       {entry.kind === 'KANJI' && <div className="kanji-hero"><Japanese text={entry.title} reading={entry.furigana} /></div>}
       <div className="detail-heading"><div className="row"><Badge tone={entry.level}>{entry.level}</Badge><Badge>{kindLabel[entry.kind]}</Badge></div>
-      <div className="row detail-title"><h1>{isKnowledge && !(entry.kind === 'KANJI' && entry.hanViet) ? <Japanese text={entry.title} reading={entry.furigana ?? entry.reading} /> : entry.kind === 'KANJI' ? entry.hanViet : entry.title}</h1><VocabularyHanViet entry={entry} /></div>
+      <div className="row detail-title"><h1>{isKnowledge && !(entry.kind === 'KANJI' && entry.hanViet) ? <EntryTitle entry={entry} /> : entry.kind === 'KANJI' ? entry.hanViet : entry.title}</h1><VocabularyHanViet entry={entry} /></div>
       {entry.summary && senses.length < 2 && <p><Annotated text={entry.summary} entry={entry} /></p>}
       <div className="row detail-meta">{entry.topic && <small><Annotated text={entry.topic} entry={entry} /></small>}{entry.data.minutes && <small><Clock3 size={15} /> {entry.data.minutes} phút</small>}{entry.partOfSpeech && <small><Annotated text={entry.partOfSpeech} entry={entry} /></small>}</div></div>
       <div className="row detail-tools">
@@ -42,19 +45,27 @@ function EntryContent({ entry }: { entry: Detail }) {
       <form className="search-box" onSubmit={event => { event.preventDefault(); if (selection.trim()) navigate('/tu-vung' + params({ q: selection.trim() })) }}>
         <Search size={17} /><input aria-label="Từ trong bài đọc" placeholder="Chọn hoặc nhập từ cần tra" value={selection} onChange={event => setSelection(event.target.value)} maxLength={100} /><Button variant="outline" type="submit" disabled={!selection.trim()}>Tra từ</Button>
       </form>
+      {comprehension?.length ? <Comprehension questions={comprehension} /> : null}
       {entry.data.translation && <details><summary>Xem bản dịch</summary><p>{entry.data.translation}</p></details>}
     </section>}
     {isListening && <section className="surface panel mt-5"><h2>Bài nghe</h2>
       {entry.data.audioUrl ? <AudioPlayer url={entry.data.audioUrl} /> : <div className="notice">Chưa có tệp âm thanh. Bạn có thể phát bằng giọng tiếng Nhật của thiết bị nếu đã cài đặt. {entry.data.body && <Speak text={entry.data.body} />}</div>}
+      {comprehension?.length ? <Comprehension questions={comprehension} /> : null}
       {entry.data.body && <details><summary>Xem bản chép lời</summary>
         <p className="passage" onPointerUp={() => { const value = selectedJapanese(); if (value) setSelection(value) }}><Japanese text={entry.data.body} reading={entry.data.furigana} /></p>
-        {entry.data.translation && <p>{entry.data.translation}</p>}
+        {entry.data.translation && <p className="transcript-translation">{entry.data.translation}</p>}
         {selection && <Button variant="outline" asChild><Link to={'/tu-vung' + params({ q: selection })}>Tra “{selection}” <ArrowRight size={16} /></Link></Button>}
       </details>}
     </section>}
     {!isKnowledge && entry.examples.length > 0 && <section className="surface panel mt-5">
       <h2>Câu ví dụ</h2><ExampleList examples={entry.examples} />
     </section>}
+    {lessonId && <div className="row mt-5">
+      {companion && <Button variant="outline" asChild><Link to={entryHref(companion.id)}>
+        {companion.kind === 'LISTENING' ? 'Nghe' : 'Đọc'} “{companion.title}” <ArrowRight size={16} aria-hidden="true" />
+      </Link></Button>}
+      <Button variant="outline" asChild><Link to={flashcardsRoute + params({ kind: 'VOCABULARY', level: entry.level, lesson: lessonId })}>Ôn từ trong bài</Link></Button>
+    </div>}
     {entry.links.length > 0 && <Related entries={entry.links} />}
     {entry.source && <p className="entry-credit">Nguồn {entry.source.url.startsWith('https://') ? <a href={entry.source.url}>{entry.source.name} · {entry.source.license}</a> : entry.source.name}
       {entry.data.translationStatus === 'SOURCE' && <> · Nghĩa từ Từ điển Nhật – Việt Bunchaway</>}
@@ -66,12 +77,17 @@ function formatKunReading(reading: string) {
   return reading.replace(/^(-?)([^.-]+)\.(.+)$/u, '$1($2)$3')
 }
 
+function entryMeanings({ data, summary }: StudyEntry) {
+  const senses = data.meanings?.length ? data.meanings : [summary]
+  return [...new Set([data.studyFocus?.meaning, ...senses].filter((sense): sense is string => Boolean(sense)))]
+}
+
 export function KnowledgeStudy({ entry, layout }: { entry: StudyEntry; layout: 'book' | 'panel' | 'detail' }) {
   const { data } = entry
   const framed = layout === 'detail'
   const section = framed ? 'surface panel mt-5' : 'study-block'
   const Heading = framed ? 'h2' : 'h3'
-  const senses = data.meanings?.length ? data.meanings : entry.summary ? [entry.summary] : []
+  const senses = entryMeanings(entry)
   const readings = [
     ['Âm Hán Việt', framed ? '' : entry.hanViet], ['Âm On', data.on?.join('・')], ['Âm Kun', data.kun?.map(formatKunReading).join('・')],
     ['Âm trong tên', data.nanori?.join('・')], ['Bộ thủ', entry.radical], ['Số nét', entry.strokes],
@@ -106,8 +122,13 @@ export function KnowledgeStudy({ entry, layout }: { entry: StudyEntry; layout: '
       {data.explanation && <p><Annotated text={data.explanation} entry={entry} /></p>}
       {data.notes && <p className="notice"><Annotated text={data.notes} entry={entry} /></p>}
     </section>}
+    {data.studyFocus && <section className={section}>
+      <Heading>{entry.kind === 'KANJI' ? 'Âm đọc trong từ' : entry.kind === 'GRAMMAR' ? 'Phân biệt cách dùng' : 'Từ trong ngữ cảnh'}</Heading>
+      {data.studyFocus.note && <p><Annotated text={data.studyFocus.note} entry={entry} /></p>}
+      <ExampleList examples={data.studyFocus.lines} hanVietReadings={entry.hanVietReadings} />
+    </section>}
     {entry.examples.length > 0 && <section className={section}>
-      <Heading>Câu ví dụ</Heading><ExampleList examples={entry.examples} />
+      <Heading>Câu ví dụ</Heading><ExampleList examples={entry.examples} hanVietReadings={entry.hanVietReadings} />
     </section>}
   </>
 }
@@ -125,9 +146,9 @@ function InfoRow({ name, value, entry }: { name: string; value?: string | number
   return value ? <div><dt>{name}</dt><dd>{typeof value === 'string' ? <Annotated text={value} entry={entry} /> : value}</dd></div> : null
 }
 
-function ExampleList({ examples }: { examples: Example[] }) {
-  return <ul className="example-list">{examples.map(item => <li key={item.id}>
-    <div><Japanese text={item.japanese} reading={item.furigana ?? item.reading} />{item.vietnamese && <p>{item.vietnamese}</p>}{item.url && <a href={item.url} target="_blank" rel="noreferrer">{item.credit || 'Nguồn ví dụ'}</a>}</div>
+function ExampleList({ examples, hanVietReadings }: { examples: (StudyLine & Partial<Example>)[]; hanVietReadings?: Entry['hanVietReadings'] }) {
+  return <ul className="example-list">{examples.map(item => <li key={item.id ?? item.japanese}>
+    <div><Japanese text={item.japanese} reading={item.furigana ?? item.reading} hanVietReadings={hanVietReadings} />{item.vietnamese && <p>{item.vietnamese}</p>}{item.url && <a href={item.url} target="_blank" rel="noreferrer">{item.credit || 'Nguồn ví dụ'}</a>}</div>
     <Speak text={item.japanese} />
   </li>)}</ul>
 }

@@ -12,6 +12,7 @@
     "db:migrate": "prisma migrate deploy",
     "db:seed": "node scripts/seed.mjs",
     "db:import": "node scripts/import-dataset.mjs",
+    "db:study": "node scripts/seed-school-lesson.mjs",
     "lint": "eslint .",
     "test": "vitest run"
   },

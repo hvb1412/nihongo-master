@@ -11,6 +11,15 @@ describe('Giao diện học tập', () => {
     act(() => usePreferences.getState().toggleFurigana())
     expect(screen.getByText('学校へ行きます').querySelector('rt')).toBeNull()
   })
+  it('giữ âm Hán Việt của từ ghép và chữ chưa có Furigana khi tắt Furigana', () => {
+    const { container } = render(<Japanese text="勉強と儀" reading="{勉強|べんきょう}と儀"
+      hanVietReadings={{ 勉強: 'MIỄN CƯỠNG', 勉: 'MIỄN', 強: 'CƯỜNG', 儀: 'NGHI' }} />)
+    expect(container.querySelector('.ruby-furigana rt')).toHaveTextContent('べんきょう')
+    expect(Array.from(container.querySelectorAll('rt[lang="vi"]'), node => node.textContent)).toEqual(['MIỄN CƯỠNG', 'NGHI'])
+    act(() => usePreferences.getState().toggleFurigana())
+    expect(container.querySelector('.ruby-furigana')).toBeNull()
+    expect(Array.from(container.querySelectorAll('rt[lang="vi"]'), node => node.textContent)).toEqual(['MIỄN CƯỠNG', 'NGHI'])
+  })
   it('vô hiệu hóa nút quay lại ở trang đầu', () => {
     render(<Pagination page={1} pages={3} onChange={() => {}} />)
     expect(screen.getByRole('button', { name: 'Trang trước' })).toBeDisabled()

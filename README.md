@@ -47,4 +47,6 @@ npm.cmd run dev
 
 Chọn **Mở mục** để xem chi tiết và từng chữ Kanji trong popup. Dùng **Lưu** để thêm mục vào danh sách **Đã lưu**. Dùng **Học đến đây** và **Học tiếp** để quay lại vị trí riêng của Từ vựng, Ngữ pháp và Kanji. Các mục đã lưu và mốc học được giữ trên cùng trình duyệt.
 
+Bài N5 **Một ngày ở trường** có câu hỏi đọc hiểu, bài nghe **Sau buổi học** và bộ 15 thẻ theo bài. Flash Card cho phép ẩn cách đọc và chọn **Nhớ** hoặc **Cần ôn lại** để lên lịch ôn trên trình duyệt. [Cách nạp bài học vào database](be/README.md)
+
 Bộ dữ liệu từ điển gồm 10.723 mục. Trang chi tiết ghi rõ các nghĩa dịch tự động. [Nguồn và giấy phép](be/docs/DATA.md)

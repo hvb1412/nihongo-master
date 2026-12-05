@@ -18,17 +18,24 @@ export interface Source { id: string; name: string; url: string; license: string
 export interface Entry {
   id: string; kind: StudyKind; title: string; summary: string; reading: string; level: Level; topic: string
   hanViet: string; radical: string; strokes: number | null; partOfSpeech: string
-  furigana?: string; annotations?: Record<string, string>
+  furigana?: string; annotations?: Record<string, string>; hanVietReadings?: Record<string, string>
 }
-export interface Example { id: string; japanese: string; reading: string; furigana?: string; vietnamese: string; url: string; credit: string }
+export interface StudyLine { japanese: string; furigana?: string; vietnamese: string }
+export interface Example extends StudyLine { id: string; reading: string; url: string; credit: string }
+export interface ComprehensionQuestion {
+  prompt: string; options: string[]; answer: number; explanation: string; evidence: string; furigana?: string
+}
 export interface EntryData {
   body?: string; furigana?: string; translation?: string; translationStatus?: 'REVIEWED' | 'SOURCE' | 'MACHINE' | 'PENDING'
   on?: string[]; kun?: string[]; nanori?: string[]; components?: string[]; meanings?: string[]
   otherForms?: string[]; otherReadings?: string[]; romaji?: string; formula?: string; explanation?: string; notes?: string
   conjugations?: Record<string, string>; register?: string; pitch?: string; transitivity?: string; formGroup?: string
   grade?: number; minutes?: number; audioUrl?: string; strokeUrl?: string; strokesSvg?: string[]
+  lessonId?: string; comprehension?: ComprehensionQuestion[]
+  studyFocus?: { meaning?: string; note?: string; lines: StudyLine[] }
 }
 export interface StudyEntry extends Entry { data: EntryData; examples: Example[] }
 export interface Detail extends StudyEntry {
   source: Source | null; links: { label: string; entry: Entry }[]
+  companion?: Entry
 }

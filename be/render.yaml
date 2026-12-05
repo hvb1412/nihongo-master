@@ -5,7 +5,7 @@ services:
     rootDir: be
     plan: starter
     buildCommand: npm ci --include=dev && npm run db:generate
-    preDeployCommand: npm run db:migrate && npm run db:seed && npm run db:import
+    preDeployCommand: npm run db:migrate && npm run db:seed && npm run db:import && npm run db:study
     startCommand: npm start
     healthCheckPath: /api/health
     envVars:

@@ -4,8 +4,8 @@ import type { KnowledgeKind, Level } from './types'
 
 export const flashKinds = ['VOCABULARY', 'KANJI'] as const
 export type FlashKind = typeof flashKinds[number]
-type Deck = { kind: FlashKind; level?: Level }
-export const deckKey = ({ kind, level }: Deck) => kind + '/' + (level ?? 'all')
+type Deck = { kind: FlashKind; level?: Level; lesson?: string }
+export const deckKey = ({ kind, level, lesson }: Deck) => kind + '/' + (level ?? 'all') + (lesson ? '/' + encodeURIComponent(lesson) : '')
 
 interface DeckProgress { through: number; extra: number[]; total: number }
 export interface BookView { term: string; level: string; page: number; id?: string; number?: number }

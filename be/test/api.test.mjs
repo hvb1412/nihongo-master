@@ -76,4 +76,27 @@ describe('Thư viện học tiếng Nhật', () => {
     expect(next.count).toBe(kanji.count)
     await api.get('/api/catalog/flashcards/grammar').expect(400)
   })
+
+  it('ghép bài đọc, hội thoại và bộ thẻ của bài N5', async () => {
+    const read = (await api.get('/api/catalog/entries/n5-reading').expect(200)).body.data
+    const listen = (await api.get('/api/catalog/entries/n5-school-listening').expect(200)).body.data
+    for (const entry of [read, listen]) {
+      expect(entry.data.lessonId).toBe(read.id)
+      expect(entry.data.comprehension).toHaveLength(2)
+      for (const question of entry.data.comprehension) {
+        expect(entry.data.body).toContain(question.evidence)
+        expect(question.options[question.answer]).toBeTruthy()
+      }
+    }
+    expect(listen.data.audioUrl).toBe('/audio/n5-school.wav')
+    expect(read.companion.id).toBe(listen.id)
+    expect(listen.companion.id).toBe(read.id)
+    const deck = (await api.get('/api/catalog/flashcards/vocabulary').query({ lesson: read.id, page: 2, limit: 5 }).expect(200)).body.data
+    expect(deck.count).toBe(15)
+    expect(deck.items[0].title).toBe('毎朝')
+    const word = (await api.get('/api/catalog/entries/' + deck.items[0].id).expect(200)).body.data
+    expect(word.data.studyFocus.lines[0]).toMatchObject({ japanese: '毎朝七時に', vietnamese: 'vào lúc bảy giờ mỗi sáng' })
+    const kanji = (await api.get('/api/catalog/flashcards/kanji').query({ lesson: read.id }).expect(200)).body.data
+    expect(kanji.items.map(entry => entry.title)).toEqual(['学', '生'])
+  })
 })

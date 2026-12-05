@@ -53,6 +53,7 @@ export function entryFurigana(entry, data, tokenizer) {
 export function entryAnnotations(entry, data, tokenizer) {
   const fields = [entry.summary, entry.radical, entry.topic, entry.partOfSpeech, data?.formula, data?.explanation,
     data?.notes, data?.transitivity, data?.formGroup, data?.register, data?.pitch, ...(data?.meanings ?? []),
+    ...(entry.kind === 'GRAMMAR' ? [data?.studyFocus?.meaning, data?.studyFocus?.note] : []),
     data?.components?.filter(item => item !== entry.title).join('・'), data?.otherForms?.join('・'), ...Object.values(data?.conjugations ?? {})]
   return Object.fromEntries([...new Set(fields)].filter(value => typeof value === 'string' && han.test(value))
     .map(value => [value, annotate(value, undefined, tokenizer)]))
