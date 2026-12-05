@@ -29,7 +29,7 @@ export interface EntryData {
   body?: string; furigana?: string; translation?: string; translationStatus?: 'REVIEWED' | 'SOURCE' | 'MACHINE' | 'PENDING'
   on?: string[]; kun?: string[]; nanori?: string[]; components?: string[]; meanings?: string[]
   otherForms?: string[]; otherReadings?: string[]; romaji?: string; formula?: string; explanation?: string; notes?: string
-  conjugations?: Record<string, string>; register?: string; pitch?: string; transitivity?: string; formGroup?: string
+  conjugations?: Record<string, string>; register?: string; pitch?: string; pitchAccents?: number[]; transitivity?: string; formGroup?: string
   grade?: number; minutes?: number; audioUrl?: string; strokeUrl?: string; strokesSvg?: string[]
   lessonId?: string; comprehension?: ComprehensionQuestion[]
   studyFocus?: { meaning?: string; note?: string; lines: StudyLine[] }

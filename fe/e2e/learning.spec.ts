@@ -128,6 +128,22 @@ test('sách từ vựng hiển thị nội dung và nhớ trang, mục đang đ�
   await expect(saved.getByRole('button', { name: 'Học đến đây' })).toHaveAttribute('aria-pressed', 'true')
 })
 
+test('phân biệt cao độ của cây cầu và đôi đũa trong sách từ vựng', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/tu-vung?level=N5&q=' + encodeURIComponent('はし'))
+  const bridge = page.locator('.book-entry').filter({ hasText: 'Cây cầu' })
+  const chopsticks = page.locator('.book-entry').filter({ hasText: 'Đôi đũa' })
+  const bridgePitch = /はし, thấp → cao, hạ giọng sau nhịp 2/
+  const chopsticksPitch = /はし, cao → thấp, hạ giọng sau nhịp 1/
+  await expect(bridge.getByRole('img', { name: bridgePitch })).toBeVisible()
+  await expect(chopsticks.getByRole('img', { name: chopsticksPitch })).toBeVisible()
+  await expect(bridge.getByText('hashi', { exact: true })).toBeVisible()
+  await expect(chopsticks.getByText('hashi', { exact: true })).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
+  await chopsticks.getByRole('button', { name: 'Mở mục' }).click()
+  await expect(page.getByRole('dialog').getByRole('img', { name: chopsticksPitch })).toBeVisible()
+})
+
 test('đánh dấu và học tiếp đúng vị trí của ba sách sau khi tải lại', async ({ page }) => {
   const books = [
     { name: 'Từ vựng', path: '/tu-vung?level=N5&page=2', index: 2 },

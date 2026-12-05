@@ -5,6 +5,7 @@ import { flashcardsRoute, kindLabel, kindRoute, type Detail, type Entry, type Ex
 import { Annotated, Badge, Breadcrumb, Button, EntryCard, entryHref, EntryTitle, Japanese, Resource, SaveEntryButton, Speak, usePreferences, VocabularyHanViet } from '../../shared/ui'
 import { params, useResource } from '../../shared/use-resource'
 import { Comprehension } from './Comprehension'
+import { VocabularyPronunciation } from './VocabularyPronunciation'
 
 export function EntryPage() {
   const { id } = useParams()
@@ -95,7 +96,7 @@ export function KnowledgeStudy({ entry, layout }: { entry: StudyEntry; layout: '
     ['Cấp lớp tại Nhật', data.grade && data.grade <= 6 ? data.grade : null]
   ] as const
   const vocab = [
-    ['Hiragana / Katakana', entry.reading], ['Romaji', data.romaji], ['Loại từ', entry.partOfSpeech],
+    ['Loại từ', entry.partOfSpeech],
     ['Nội động / tha động', data.transitivity], ['Nhóm động từ', data.formGroup], ['Sắc thái', data.register],
     ['Cao độ', data.pitch], ['Cách viết khác', data.otherForms?.join('・')], ['Cách đọc khác', data.otherReadings?.join('・')],
     ...Object.entries(data.conjugations ?? {})
@@ -113,8 +114,8 @@ export function KnowledgeStudy({ entry, layout }: { entry: StudyEntry; layout: '
       {(layout !== 'book' || Boolean(data.strokesSvg?.length || data.strokeUrl)) &&
         <StrokePanel paths={data.strokesSvg} url={data.strokeUrl} heading={layout === 'book' ? 'h3' : 'h2'} />}
     </div>}
-    {entry.kind === 'VOCABULARY' && (vocab.some(([, value]) => value) || data.notes) && <section className={section}><Heading>Cách dùng</Heading>
-      <dl className="detail-dl">{vocab.map(([name, value]) => <InfoRow key={name} name={name} value={value} entry={entry} />)}</dl>
+    {entry.kind === 'VOCABULARY' && (entry.reading || data.romaji || vocab.some(([, value]) => value) || data.notes) && <section className={section}><Heading>Cách dùng</Heading>
+      <dl className="detail-dl"><VocabularyPronunciation entry={entry} />{vocab.map(([name, value]) => <InfoRow key={name} name={name} value={value} entry={entry} />)}</dl>
       {data.notes && <p><Annotated text={data.notes} entry={entry} /></p>}
     </section>}
     {entry.kind === 'GRAMMAR' && (data.formula || data.explanation || data.notes) && <section className={section}>

@@ -4,6 +4,7 @@ import { fold, knowledgeKinds, studyKinds, required, pageOf } from '../utils.mjs
 import { dictionaryMatches } from './dictionary-search.mjs'
 import { annotate, entryAnnotations, entryFurigana, getTokenizer } from './furigana.mjs'
 import { withGrammarHanViet } from './grammar-han-viet.mjs'
+import { vocabularyPitch } from './vocabulary-pitch.mjs'
 
 const cardFields = {
   id: true, kind: true, title: true, level: true, topic: true, summary: true, reading: true,
@@ -74,7 +75,7 @@ function rankedPage(kind, query, selection) {
 export async function listBook(kind, query) {
   const [page, tokenizer] = await Promise.all([listBookEntries(kind, query), getTokenizer()])
   const items = page.items.map(({ examples, ...entry }) => ({
-    ...entry, furigana: entryFurigana(entry, entry.data, tokenizer), data: publicData(entry.data, tokenizer),
+    ...entry, furigana: entryFurigana(entry, entry.data, tokenizer), data: publicData(entry, tokenizer),
     annotations: entryAnnotations(entry, entry.data, tokenizer),
     examples: examples.map(example => annotatedExample(example, tokenizer))
   }))
@@ -112,8 +113,10 @@ async function publishedPage(kind, { q, level, page, limit, lesson }, selection)
   return pageOf(items, count, page, limit)
 }
 
-function publicData(data, tokenizer) {
+function publicData(entry, tokenizer) {
+  const { data } = entry
   const result = { ...data, ...(data.audioUrl && { audioUrl: mediaUrl(data.audioUrl) }), ...(data.strokeUrl && { strokeUrl: mediaUrl(data.strokeUrl) }) }
+  if (entry.kind === 'VOCABULARY') result.pitchAccents ??= vocabularyPitch(entry)
   if (data.studyFocus) result.studyFocus = { ...data.studyFocus, lines: data.studyFocus.lines.map(line => ({
     ...line, furigana: annotate(line.japanese, line.furigana, tokenizer)
   })) }
@@ -165,7 +168,7 @@ export async function getContent(id) {
     WHERE c.id = ${id} AND c.status = 'PUBLISHED' AND c.kind IN (${publicKinds})
   `, getTokenizer()])
   const { linksFrom, linksTo, examples, ...details } = required(result)
-  details.data = publicData(details.data, tokenizer)
+  details.data = publicData(details, tokenizer)
   if (details.data.body) details.data.furigana = annotate(details.data.body, details.data.furigana, tokenizer)
   const links = new Map()
   for (const link of linksFrom) links.set(link.entry.id, link)

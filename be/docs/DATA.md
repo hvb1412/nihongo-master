@@ -12,6 +12,7 @@
 | [Supertonic 3](https://huggingface.co/supertone-oss-archive/supertonic-3) | Năm bản thu tổng hợp giọng F1 và hội thoại “Sau buổi học” dùng giọng F1, M1. Kịch bản tiếng Nhật do dự án biên soạn. Xem điều khoản mô hình và đầu ra trong [OpenRAIL-M](https://huggingface.co/supertone-oss-archive/supertonic-3/blob/main/LICENSE). |
 | [Inter](https://github.com/google/fonts/tree/main/ofl/inter) | Font giao diện tự phục vụ. [Bản SIL OFL đi kèm](../../fe/public/fonts/OFL-Inter.txt). |
 | [Từ điển Nhật – Việt Bunchaway](https://github.com/bunchaway/tu-dien-nhat-viet/tree/6b1e9248c5382949115ccf1f5e8846d0fc85d6ad) | Nghĩa từ vựng theo cách viết. Nihongo Master đối chiếu biến thể và tách các nghĩa. [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). |
+| [Kanjium của Uros O.](https://github.com/mifunetoshiro/kanjium/tree/9ebca4589565c696e7c39e089e2e928ad65f678c) | Cao độ từ vựng tiếng Nhật theo giọng Tokyo. Trích các mục khớp cách viết và cách đọc, bỏ những dòng có nhãn từ loại chưa được đối chiếu. [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). |
 | [VietAI EnViT5](https://huggingface.co/VietAI/envit5-translation) | Dịch tự động những nghĩa, giải thích ngữ pháp và câu ví dụ còn cần tiếng Việt, từ nội dung OpenJLPT. Dùng [bản CTranslate2 int8 đã ghim](https://huggingface.co/luigi000/envit5-translation-ct2-int8/tree/f68ae0e2639dacde555fe91a36b74d662848d681), giấy phép OpenRAIL. [Bài báo MTet](https://arxiv.org/abs/2210.05610). |
 
 Lớp nghĩa và câu ví dụ tiếng Việt đi kèm trong [tệp dữ liệu](../data/vietnamese-dictionary.json). Lệnh `npm run db:import` dùng trực tiếp tệp này. Các mục có nghĩa từ Bunchaway được lấy theo cách viết của từ hoặc biến thể OpenJLPT. Với các mục đồng tự có nhiều cách đọc trong OpenJLPT, dùng bản dịch theo nghĩa gốc của từng mục. Trạng thái nghĩa phân biệt nội dung đã duyệt, nghĩa lấy từ nguồn và bản dịch tự động.
@@ -21,4 +22,6 @@ Lớp nghĩa và câu ví dụ tiếng Việt đi kèm trong [tệp dữ liệu]
 Phần dữ liệu chuyển đổi từ OpenJLPT giữ CC BY-SA 4.0. Nihongo Master chuẩn hóa Unicode, lập chỉ mục tìm kiếm, tạo liên kết giữa các mục và bổ sung các trường nguồn riêng. Âm thanh, bài đọc và ví dụ Nhật–Việt gốc do dự án biên soạn hoặc tổng hợp.
 
 JLPT không phát hành danh sách bắt buộc theo cấp cho bài thi hiện hành. [FAQ của JLPT](https://www.jlpt.jp/e/faq/index.html)
+
+Để tái tạo [dữ liệu cao độ](../data/vocabulary-pitch.json), chuẩn bị `be/.cache/data/openjlpt.sqlite` như trên và chạy `node scripts/build-vocabulary-pitch.mjs` trong `be/`. Mỗi dòng chứa cách viết, cách đọc và các vị trí hạ giọng tính theo nhịp kana (mora). Số `0` biểu thị mẫu không có điểm hạ giọng. Tệp dẫn xuất giữ giấy phép CC BY-SA 4.0 của Kanjium.
 

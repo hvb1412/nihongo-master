@@ -193,6 +193,17 @@ ruby { ruby-align: center; } rt { font-size: .48em; line-height: 1.3; font-weigh
 .flashcard-options .button[aria-pressed="true"] { color: var(--primary); background: var(--soft); border-color: var(--primary); }
 .study-meaning { font-size: 1.03rem; font-weight: 680; margin-top: 10px; }
 .vocab-han-viet { color: var(--muted); font-size: .83rem; font-weight: 720; line-height: 1.35; }
+.pitch-readings { display: grid; justify-items: start; gap: 6px; }
+.pitch-reading { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; max-width: 100%; }
+.pitch-pattern { display: inline-flex; flex-wrap: wrap; padding-block: 2px; font-size: 1.05rem; line-height: 1.4; }
+.pitch-mora { position: relative; padding-inline: .09em; }
+.pitch-mora::after { content: ""; position: absolute; inset: 0; border-block-end: 1px solid var(--coral); }
+.pitch-mora[data-level="high"]::after { border-block-start: 1px solid var(--coral); border-block-end: 0; }
+.pitch-mora[data-transition]::after { border-inline-end: 1px solid var(--coral); }
+.pitch-romaji { color: var(--muted); font-size: .875rem; font-weight: 500; }
+@media (max-width: 550px) {
+  .detail-dl > .pronunciation-row { grid-template-columns: minmax(0, 1fr); gap: 3px; }
+}
 .detail-title { align-items: baseline; }
 .entry-popup {
   width: min(760px, calc(100% - 24px));

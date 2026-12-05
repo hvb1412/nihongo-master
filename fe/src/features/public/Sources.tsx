@@ -16,6 +16,7 @@ export function Sources() {
       <li><a href="https://tatoeba.org/en/downloads">Tatoeba</a> · <a href="https://creativecommons.org/licenses/by/2.0/fr/">CC BY 2.0 FR</a></li>
       <li><a href="https://huggingface.co/VietAI/envit5-translation">VietAI EnViT5</a> · <a href="https://arxiv.org/abs/2210.05610">Bài báo MTet</a></li>
       <li><a href="https://huggingface.co/supertone-oss-archive/supertonic-3">Supertonic 3 · Giọng đọc tổng hợp cho các bài nghe mẫu</a></li>
+      <li>Cao độ từ vựng từ <a href="https://github.com/mifunetoshiro/kanjium/tree/9ebca4589565c696e7c39e089e2e928ad65f678c">Kanjium của Uros O.</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></li>
     </ul>
   </>
 }
